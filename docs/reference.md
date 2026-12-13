@@ -1,7 +1,5 @@
 # Nutrition CLI reference
 
-Proposed v1 interface for review.
-
 `nutrition` records what you ate, calculates calories and macros from supplied nutrition values, and reports totals from a local SQLite database. You can log a food directly in the shell or pass in a meal that Jarvis researched. Jarvis looks up foods and resolves serving sizes. The CLI validates and records those inputs, performs the arithmetic, and answers queries from the same database regardless of the working directory. The CLI works offline.
 
 The interface follows the Command Line Interface Guidelines for discoverable help, brief human-readable output, structured input and output, and recoverable mistakes. [Help](https://clig.dev/#help) · [Output](https://clig.dev/#output) · [Errors](https://clig.dev/#errors) · [Arguments and flags](https://clig.dev/#arguments-and-flags) · [Robustness](https://clig.dev/#robustness)

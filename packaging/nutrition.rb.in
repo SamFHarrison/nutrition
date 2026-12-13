@@ -1,0 +1,25 @@
+class Nutrition < Formula
+  include Language::Python::Virtualenv
+
+  desc "Track daily nutrition from the command line"
+  homepage "https://github.com/SamFHarrison/nutrition"
+  url "https://github.com/SamFHarrison/nutrition/releases/download/v@VERSION@/nutrition-@VERSION@.tar.gz"
+  sha256 "@SHA256@"
+
+  depends_on "python@3.14"
+  depends_on :macos
+
+  def install
+    venv = virtualenv_create(libexec, "python3.14", system_site_packages: false)
+    venv.pip_install_and_link buildpath/"nutrition_cli-@VERSION@-py3-none-any.whl"
+  end
+
+  test do
+    diary = testpath/"diary.sqlite3"
+    assert_equal "@VERSION@", shell_output("#{bin}/nutrition --version").strip
+    system bin/"nutrition", "log", "Example", "--db", diary, "--date", "2026-12-13",
+           "--calories", "120", "--protein", "15", "--carbs", "9", "--fat", "3"
+    output = shell_output("#{bin}/nutrition totals --db #{diary} --date 2026-12-13")
+    assert_match "120.000 kcal, 15.000 g protein, 9.000 g carbs, 3.000 g fat", output
+  end
+end
