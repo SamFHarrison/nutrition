@@ -95,3 +95,25 @@ class NutritionCLI(unittest.TestCase):
         self.assertEqual(logged["meal"]["totals"]["fat_g"], 1.001)
         result = self.invoke("totals", "--timezone", "America/New_York", "--db", str(self.database), "--date", "2026-12-14", "--json")
         self.assertEqual(json.loads(result.stdout)["days"][0]["meal_count"], 1)
+
+    def test_list_and_show_preserve_full_meal_and_sort_by_diary_time(self):
+        first = self.log_rice()["meal"]
+        meal = json.loads(RICE)
+        del meal["date"]
+        meal["at"] = "2026-12-13T18:00:00Z"
+        item = meal["items"][0]
+        item["estimate_note"] = "Portion weighed after cooking."
+        item["source"] = {"kind": "web", "url": "https://example.org/rice"}
+        second = self.command("log", "--input", "-", stdin=json.dumps(meal))["meal"]
+        self.assertEqual(self.command("list", "--from", DAY, "--to", DAY)["meals"], [second, first])
+        today = self.command("log", "--input", "-", stdin=RICE.replace(DAY, "today"))["meal"]
+        active = self.command("list")["meals"]
+        self.assertIn(today["id"], [meal["id"] for meal in active])
+        self.assertEqual(len(self.command("list", "--all")["meals"]), 3)
+        self.assertEqual(self.command("show", second["id"])["meal"], second)
+        shown = self.invoke("show", second["id"], "--db", str(self.database))
+        for expected in ("150 g", "Reference per 100 g", "https://example.org/rice", item["estimate_note"]):
+            self.assertIn(expected, shown.stdout)
+        self.assertEqual(self.command("show", "missing", status=3)["error"]["code"], "not_found")
+        self.assertEqual(self.command("list", "--date", "2026-12-12")["meals"], [])
+        self.command("list", "--all", "--date", DAY, status=2)
