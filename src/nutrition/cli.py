@@ -3,14 +3,15 @@
 import argparse
 from datetime import UTC, datetime, timedelta
 from importlib.metadata import version
+from shlex import join
 import sqlite3
 import sys
 
 from .diary import (
-    date_range, instant_text, manual_meal, resolve_timing, timezone_for, validated_meal,
+    correction, date_range, instant_text, manual_meal, resolve_timing, timezone_for, validated_meal,
 )
 from .errors import DiaryError, EXIT_STATUS, invalid
-from .storage import database_path, get_meal, list_meals, log_meal, open_diary, summaries
+from .storage import change_meal, database_path, get_meal, list_meals, log_meal, open_diary, summaries
 from .wire import dumps, read_document
 
 
@@ -65,6 +66,21 @@ def _parser():
     show = commands.add_parser("show", help="show a meal and its sources", allow_abbrev=False)
     _common(show)
     show.add_argument("id", metavar="ID", help="meal ID from nutrition list")
+
+    for name, help_text in (
+        ("correct", "correct a recorded meal"),
+        ("remove", "remove a meal from daily totals"),
+        ("restore", "restore a removed meal"),
+    ):
+        edit = commands.add_parser(name, help=help_text, allow_abbrev=False)
+        _common(edit)
+        edit.add_argument("id", metavar="ID", help="meal ID from nutrition list")
+        edit.add_argument("--if-revision", type=int, metavar="N", help="require the revision from nutrition show")
+        if name == "correct":
+            change = edit.add_mutually_exclusive_group(required=True)
+            change.add_argument("--input", metavar="FILE", help="read a JSON correction (use - for stdin)")
+            change.add_argument("--date", metavar="DAY", help="assign a day without a time")
+            change.add_argument("--at", metavar="TIMESTAMP", help="assign an RFC 3339 timestamp")
     return parser
 
 
@@ -95,6 +111,18 @@ def _run(args):
     if args.command == "show":
         with open_diary(path, default) as connection:
             return {"meal": get_meal(connection, args.id)}
+    if args.command in ("correct", "remove", "restore"):
+        if args.if_revision is not None and args.if_revision < 1:
+            raise invalid("--if-revision", "Provide a positive revision number from nutrition show.")
+        changes = {}
+        if args.command == "correct":
+            if args.input is not None:
+                document = read_document(args.input, sys.stdin)
+            else:
+                document = {"date": args.date} if args.date is not None else {"at": args.at}
+            changes = correction(document, today, now, zone)
+        with open_diary(path, default, write=True) as connection:
+            return change_meal(connection, args.id, args.command, changes, instant_text(now), args.if_revision)
     if args.command == "list" and args.all:
         if any(value is not None for value in (args.date, args.start, args.end)):
             raise invalid("--all", "Use --all or a date selection.")
@@ -167,6 +195,17 @@ def _display(args, result):
             print("No meals found.")
         for meal in result["meals"]:
             print(_meal_line(meal))
+    elif args.command in ("correct", "remove", "restore"):
+        action = {"correct": "Corrected", "remove": "Removed", "restore": "Restored"}[args.command]
+        meal = result["meal"]
+        print(f"{action} meal {meal['id']} (revision {meal['revision']}).")
+        for day in result["days"]:
+            print(_day_line(day))
+        if args.command == "remove":
+            restore = ["nutrition", "restore", meal["id"]]
+            if hasattr(args, "db"):
+                restore.extend(("--db", args.db))
+            print(f"To restore: {join(restore)}")
     else:
         for day in result["days"]:
             print(_day_line(day))

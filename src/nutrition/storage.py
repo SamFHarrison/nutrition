@@ -156,3 +156,24 @@ def log_meal(connection, document, day, at, now, request_id):
             (request_id, dumps(document), dumps(receipt)),
         )
     return receipt
+
+
+def change_meal(connection, meal_id, operation, changes, now, revision):
+    original = get_meal(connection, meal_id)
+    if revision is not None and revision != original["revision"]:
+        raise DiaryError("conflict", "The meal revision changed. Run nutrition show and review it again.", "--if-revision")
+    if operation == "correct" and original["removed_at"] is not None:
+        raise DiaryError("conflict", "Restore this meal before correcting it.", "id")
+    if operation == "remove":
+        changes = {"removed_at": original["removed_at"] or now}
+    elif operation == "restore":
+        changes = {"removed_at": None}
+    meal = original | changes
+    if meal != original:
+        meal["revision"] += 1
+        meal["updated_at"] = now
+        connection.execute(
+            "UPDATE meals SET diary_date = ?, record = ? WHERE id = ?",
+            (meal["date"], dumps(meal), meal_id),
+        )
+    return {"meal": meal, "days": summaries(connection, sorted({original["date"], meal["date"]}))}

@@ -163,17 +163,37 @@ def _timing(document, today):
     return {}
 
 
-def validated_meal(document, today):
-    _object(document, None, ("items",), ("label", "description", "date", "at"))
-    items = document["items"]
+def _items(items):
     if not isinstance(items, list) or not items:
         raise invalid("items", "Provide at least one item.")
+    return [_item(value, f"items[{index}]") for index, value in enumerate(items)]
+
+
+def validated_meal(document, today):
+    _object(document, None, ("items",), ("label", "description", "date", "at"))
     result = {
         key: _text(document[key], key) if document.get(key) is not None else None
         for key in ("label", "description")
     }
-    result["items"] = [_item(value, f"items[{index}]") for index, value in enumerate(items)]
+    result["items"] = _items(document["items"])
     return result | _timing(document, today)
+
+
+def correction(document, today, now, zone):
+    _object(document, None, optional=("items", "label", "description", "date", "at"))
+    if not document:
+        raise invalid("--input", "Provide at least one correction field.")
+    result = {}
+    for key in ("label", "description"):
+        if key in document:
+            result[key] = None if document[key] is None else _text(document[key], key)
+    if "items" in document:
+        result["items"] = [calculate(item) for item in _items(document["items"])]
+        result["totals"] = combine(item["nutrients"] for item in result["items"])
+    when = _timing(document, today)
+    if when:
+        result["date"], result["at"] = resolve_timing(when, today, now, zone)
+    return result
 
 
 def manual_meal(args):
