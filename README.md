@@ -4,12 +4,19 @@ Track meals, calories, protein, carbs, and fat in a local SQLite diary. Log food
 
 ## Install
 
-Clone the repository and install from the checkout. The CLI requires Python 3.11 or newer. With [uv](https://docs.astral.sh/uv/getting-started/installation/), the command is available from any directory once uv's tool directory is on your PATH.
+The CLI requires Python 3.11 or newer. Clone the repository to get the source.
 
 ```sh
 git clone https://github.com/SamFHarrison/nutrition.git
 cd nutrition
-uv tool install --python 3.12 .
+```
+
+If you're reviewing a pull request, check out its branch before installing. The checkout must contain `pyproject.toml`.
+
+With [uv](https://docs.astral.sh/uv/getting-started/installation/), install the command into an isolated environment and put it on your PATH. The first install may download Python and the package's build tools.
+
+```sh
+uv tool install --managed-python --python 3.12 .
 nutrition --version
 nutrition --help
 ```
