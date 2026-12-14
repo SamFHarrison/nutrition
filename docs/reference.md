@@ -1,8 +1,6 @@
 # Nutrition CLI reference
 
-Proposed v1 interface for review.
-
-`nutrition` records what you ate, calculates calories and macros from supplied nutrition values, and reports totals from a local SQLite database. You can log a food directly in the shell or pass in a meal that Jarvis researched. Jarvis looks up foods and resolves serving sizes. The CLI validates and records those inputs, performs the arithmetic, and answers queries from the same database regardless of the working directory. The CLI works offline.
+`nutrition` records what you ate, calculates calories and macros from supplied nutrition values, and reports totals from a local SQLite database. Log meals directly from the shell or pass structured JSON from a script or agent. The CLI validates the inputs, performs the arithmetic, and reads and writes a local diary. It works offline and can be run from any directory.
 
 The interface follows the Command Line Interface Guidelines for discoverable help, brief human-readable output, structured input and output, and recoverable mistakes. [Help](https://clig.dev/#help) · [Output](https://clig.dev/#output) · [Errors](https://clig.dev/#errors) · [Arguments and flags](https://clig.dev/#arguments-and-flags) · [Robustness](https://clig.dev/#robustness)
 
@@ -60,7 +58,7 @@ nutrition log --input FILE [--request-id KEY]
 
 - The first form records one item named `NAME`. The four required numbers describe the whole portion eaten. The CLI records it as one serving with a manual source.
 - The second form takes one [meal document](#meal-input) from a file or from stdin with `--input -`. Include timing in the document.
-- `--request-id` is an optional caller-generated key scoped to the database. Jarvis should reuse the same key and payload when retrying an uncertain write. Reusing a key with the same validated input returns the original receipt, including the original daily snapshot, with `replayed: true`. Reusing it with different input fails with `conflict`. Compare field values after validation and defaulting, independently of JSON formatting, and keep relative dates and omitted timing as supplied for that comparison. Two intentional identical meals use distinct keys. Use `show` for the current meal and `totals` for current totals.
+- `--request-id` is an optional caller-generated key scoped to the database. Reuse the same key and payload when retrying an uncertain write. Reusing a key with the same validated input returns the original receipt, including the original daily snapshot, with `replayed: true`. Reusing it with different input fails with `conflict`. Compare field values after validation and defaulting, independently of JSON formatting, and keep relative dates and omitted timing as supplied for that comparison. Two intentional identical meals use distinct keys. Use `show` for the current meal and `totals` for current totals.
 - Success returns the saved meal, its day's totals after the write, and whether this was a replay. The meal, snapshot, and request receipt are recorded atomically.
 
 ### `list`
@@ -105,7 +103,7 @@ The file or stdin contains one JSON object with at least one of the fields below
 | `items` | Replace the entire item list with one or more complete input items. |
 | `date`, `at` | Assign a new day or instant. These fields are mutually exclusive. Setting `date` clears the recorded consumption time. |
 
-To fix a portion, use `show --json`, build an `items` array with the input fields and the revised amount, and pass the array in the correction object. Jarvis should pass the revision it inspected as `--if-revision`. If another write has changed the meal in the meantime, re-read it before deciding whether to retry.
+To fix a portion, use `show --json`, build an `items` array with the input fields and the revised amount, and pass the array in the correction object. Pass the revision from `show` as `--if-revision` to guard against concurrent changes. If another write has changed the meal in the meantime, re-read it before deciding whether to retry.
 
 `--if-revision` takes a positive integer and is checked against the current record before a change or no-op can succeed. `remove` and `restore` use the same rule.
 
@@ -144,7 +142,7 @@ Both commands operate on one meal. `remove` marks it removed and prints its ID, 
 }
 ```
 
-- A meal requires a non-empty `items` array. `label` is an optional short title. `description` is optional original text, such as a dictation transcript. `date` and `at` are optional and mutually exclusive.
+- A meal requires a non-empty `items` array. `label` is an optional short title. `description` is optional free text about the meal. `date` and `at` are optional and mutually exclusive.
 - An item requires `name`, `amount`, `reference`, and `source`. An amount has a positive `quantity` and a unit of `g`, `ml`, or `serving`. Consumed and reference amounts must use the same unit. For a half pouch with a reference per pouch, send `0.5 serving` against `1 serving`; for a per-100 g reference, supply grams consumed.
 - `reference` requires an `amount` and `nutrients`. Nutrition values use the four keys shown above and must be non-negative JSON numbers. A missing value is an error. Explicit zero is valid. Calories come from the supplied value.
 - `source.kind` is one of `web`, `label`, `manual`, or `estimate`. A web source requires an HTTP or HTTPS `url`. A label source requires a `name`. A manual source may include a `name`. An estimate source requires an `estimate_note`. Every source can include a `name` and a `url` when available. The CLI stores the source alongside the supplied reference values.
