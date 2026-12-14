@@ -10,4 +10,4 @@ description: "Track what a user ate or drank, research missing nutrition values,
 3. Record the meal with the local `nutrition` CLI. Preserve the consumed amount, the reference serving, the source, and any estimate. Use the date the user gives and wait for the CLI to confirm the save before reporting it.
 4. Report today's running calories, protein, carbs, and fat from the diary. If the meal was recorded for another day, say which day received the entry and read today's totals separately. Mention estimates that materially affect the numbers.
 
-Use the [CLI reference](../../docs/reference.md#meal-input) for the JSON input, command syntax, and retry behaviour. If the skill is installed independently of the repository, use the [online CLI reference](https://github.com/SamFHarrison/nutrition/blob/main/docs/reference.md#meal-input).
+Run `nutrition reference` to read the installed CLI contract for commands, JSON input, and retries. Use `nutrition <command> --help` for a quick flag lookup.

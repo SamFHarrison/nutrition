@@ -28,6 +28,7 @@ nutrition totals --date today --json
 | `nutrition`, `nutrition --help` | Show the command list and common examples. |
 | `nutrition <command> --help` | Show usage, flags, defaults, and examples for a command. |
 | `nutrition --version` | Print the installed CLI version. |
+| `nutrition reference` | Print the installed CLI reference as Markdown. |
 | `nutrition log` | Record a meal and return the revised daily total. |
 | `nutrition list` | List meals for a day, date range, or the full history. |
 | `nutrition show` | Inspect a meal, including portions, sources, and calculations. |
@@ -35,6 +36,10 @@ nutrition totals --date today --json
 | `nutrition correct` | Update a meal, with an option to check its revision. |
 | `nutrition remove` | Exclude a meal from the diary and daily totals. |
 | `nutrition restore` | Return a removed meal to the diary and daily totals. |
+
+### `reference`
+
+`nutrition reference` writes the full Markdown reference to stdout. It works offline from any directory and does not open the diary. Use `nutrition <command> --help` for a short guide to one command.
 
 ### Common options
 
