@@ -17,7 +17,7 @@ This applies to project discussions, issues, pull requests, and other community 
 
 ## Reporting
 
-If you experience or witness unacceptable behavior, report it through the repository owner via GitHub issue or the contact path documented in `SECURITY.md`.
+If you experience or witness unacceptable behavior, report it privately to the repository owner. If you need a private way to reach the owner, open a GitHub issue asking how to get in touch. Keep names, incident details, and supporting material out of the public issue.
 
 ## Enforcement
 
