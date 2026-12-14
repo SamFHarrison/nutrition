@@ -12,5 +12,12 @@ dependencies = []
 [project.scripts]
 nutrition = "nutrition.cli:main"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.setuptools]
+packages = ["nutrition", "nutrition._docs"]
+
+[tool.setuptools.package-dir]
+"" = "src"
+"nutrition._docs" = "docs"
+
+[tool.setuptools.package-data]
+"nutrition._docs" = ["reference.md"]

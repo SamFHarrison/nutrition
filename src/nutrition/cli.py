@@ -3,6 +3,7 @@
 import argparse
 from datetime import UTC, datetime, timedelta
 from importlib.metadata import version
+from importlib.resources import files
 from shlex import join
 import sqlite3
 import sys
@@ -81,6 +82,11 @@ def _parser():
             change.add_argument("--input", metavar="FILE", help="read a JSON correction (use - for stdin)")
             change.add_argument("--date", metavar="DAY", help="assign a day without a time")
             change.add_argument("--at", metavar="TIMESTAMP", help="assign an RFC 3339 timestamp")
+    commands.add_parser(
+        "reference", help="print the installed CLI reference as Markdown",
+        description="Print the full installed CLI reference as Markdown.",
+        allow_abbrev=False,
+    )
     return parser
 
 
@@ -234,6 +240,9 @@ def main():
             if argv:
                 parser.error("specify a command")
             parser.print_help()
+            return 0
+        if args.command == "reference":
+            sys.stdout.write(files("nutrition._docs").joinpath("reference.md").read_text(encoding="utf-8"))
             return 0
         _display(args, _run(args))
     except DiaryError as error:

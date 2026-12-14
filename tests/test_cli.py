@@ -155,3 +155,10 @@ class NutritionCLI(unittest.TestCase):
         self.assertIsNone(restored["meal"]["removed_at"])
         self.assertEqual(restored["days"][0]["totals"], RICE_TOTALS)
         self.assertEqual(self.command("restore", meal_id)["meal"], restored["meal"])
+
+    def test_reference_prints_the_installed_markdown_without_diary_config(self):
+        env = {**os.environ, "NUTRITION_DB": "relative.sqlite3", "NUTRITION_TIMEZONE": "Invalid/Timezone"}
+        result = self.invoke("reference", env=env)
+        self.assertEqual(result.stdout, REFERENCE.read_text(encoding="utf-8"))
+        self.assertFalse(list(self.directory.iterdir()))
+        self.assertIn("reference", self.invoke("--help").stdout)
