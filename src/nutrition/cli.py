@@ -10,7 +10,7 @@ from .diary import (
     date_range, instant_text, manual_meal, resolve_timing, timezone_for, validated_meal,
 )
 from .errors import DiaryError, EXIT_STATUS, invalid
-from .storage import database_path, log_meal, open_diary, summaries
+from .storage import database_path, get_meal, list_meals, log_meal, open_diary, summaries
 from .wire import dumps, read_document
 
 
@@ -55,6 +55,16 @@ def _parser():
     totals = commands.add_parser("totals", help="show daily calories and macros", allow_abbrev=False)
     _common(totals)
     _dates(totals)
+
+    listing = commands.add_parser("list", help="list recorded meals", allow_abbrev=False)
+    _common(listing)
+    _dates(listing)
+    listing.add_argument("--all", action="store_true", help="show the full history")
+    listing.add_argument("--include-removed", action="store_true", help="include meals marked as removed")
+
+    show = commands.add_parser("show", help="show a meal and its sources", allow_abbrev=False)
+    _common(show)
+    show.add_argument("id", metavar="ID", help="meal ID from nutrition list")
     return parser
 
 
@@ -82,9 +92,19 @@ def _run(args):
     path, default = database_path(getattr(args, "db", None))
     if args.command == "log":
         return _log(args, path, default, today, now, zone)
+    if args.command == "show":
+        with open_diary(path, default) as connection:
+            return {"meal": get_meal(connection, args.id)}
+    if args.command == "list" and args.all:
+        if any(value is not None for value in (args.date, args.start, args.end)):
+            raise invalid("--all", "Use --all or a date selection.")
+        with open_diary(path, default) as connection:
+            return {"meals": list_meals(connection, None, args.include_removed)}
     start, end = date_range(args, today)
-    dates = [(start + timedelta(days=offset)).isoformat() for offset in range((end - start).days + 1)]
     with open_diary(path, default) as connection:
+        if args.command == "list":
+            return {"meals": list_meals(connection, (start.isoformat(), end.isoformat()), args.include_removed)}
+        dates = [(start + timedelta(days=offset)).isoformat() for offset in range((end - start).days + 1)]
         return {"days": summaries(connection, dates)}
 
 
@@ -102,6 +122,37 @@ def _day_line(day):
     )
 
 
+def _meal_line(meal):
+    name = meal["label"] or ", ".join(item["name"] for item in meal["items"])
+    marks = []
+    if meal["removed_at"]:
+        marks.append("removed")
+    if any(item["estimate_note"] for item in meal["items"]):
+        marks.append("estimated")
+    state = f" ({', '.join(marks)})" if marks else ""
+    return f"{meal['date']}  {meal['id']}  {name}{state}  {_nutrients(meal['totals'])}"
+
+
+def _show(meal):
+    print(_meal_line(meal))
+    print(f"Revision {meal['revision']}")
+    if meal["at"]:
+        print(f"Eaten at {meal['at']}")
+    if meal["description"]:
+        print(f"Description: {meal['description']}")
+    for item in meal["items"]:
+        amount = item["amount"]
+        reference = item["reference"]
+        basis = reference["amount"]
+        source = item["source"]
+        provenance = " · ".join(source[key] for key in ("kind", "name", "url") if key in source)
+        print(f"  {item['name']} ({amount['quantity']} {amount['unit']})  {_nutrients(item['nutrients'])}")
+        print(f"    Reference per {basis['quantity']} {basis['unit']}: {_nutrients(reference['nutrients'])}")
+        print(f"    Source: {provenance}")
+        if item["estimate_note"]:
+            print(f"    Estimate: {item['estimate_note']}")
+
+
 def _display(args, result):
     if getattr(args, "json", False):
         print(dumps({"schema_version": 1} | result))
@@ -109,6 +160,13 @@ def _display(args, result):
         action = "Already logged" if result["replayed"] else "Logged"
         print(f"{action} meal {result['meal']['id']}.")
         print(_day_line(result["day"]))
+    elif args.command == "show":
+        _show(result["meal"])
+    elif args.command == "list":
+        if not result["meals"]:
+            print("No meals found.")
+        for meal in result["meals"]:
+            print(_meal_line(meal))
     else:
         for day in result["days"]:
             print(_day_line(day))

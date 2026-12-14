@@ -87,6 +87,31 @@ def _day_meals(connection, start, end):
         yield loads(record)
 
 
+def list_meals(connection, dates, include_removed):
+    if connection is None:
+        return []
+    if dates is None:
+        rows = connection.execute("SELECT record FROM meals")
+        records = (loads(record) for (record,) in rows)
+    else:
+        records = _day_meals(connection, *dates)
+    meals = sorted(
+        (meal for meal in records if include_removed or meal["removed_at"] is None),
+        key=lambda meal: meal["id"],
+    )
+    return sorted(
+        meals, key=lambda meal: (meal["date"], meal["at"] or "", meal["created_at"]), reverse=True,
+    )
+
+
+def get_meal(connection, meal_id):
+    if connection is not None:
+        row = connection.execute("SELECT record FROM meals WHERE id = ?", (meal_id,)).fetchone()
+        if row is not None:
+            return loads(row[0])
+    raise DiaryError("not_found", f"No meal with ID {meal_id!r}. Use nutrition list to find an ID.", "id")
+
+
 def summaries(connection, dates):
     meals_by_date = {day: [] for day in dates}
     for meal in _day_meals(connection, min(dates), max(dates)):
