@@ -13,4 +13,4 @@ nutrition totals
 
 On macOS, the diary is stored at `~/Library/Application Support/nutrition/nutrition.sqlite3`. Use `--db PATH` for a separate test diary.
 
-See the [CLI reference](docs/reference.md) for all commands, the [Jarvis workflow](docs/jarvis.md) for agent use in Rex, and the [release guide](docs/release.md) for the Homebrew tap.
+See the [CLI reference](docs/reference.md) for all commands, the [optional agent integration](docs/agent-integration.md) for the bundled skill, and the [release guide](docs/release.md) for the Homebrew tap.
