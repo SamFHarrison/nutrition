@@ -1,0 +1,17 @@
+# Python build output
+/build/
+/dist/
+*.egg-info/
+
+# Local Python environment and caches
+/.venv/
+__pycache__/
+*.pyc
+
+# macOS Finder metadata
+.DS_Store
+
+# Local diary and the export shown in the docs
+/nutrition.sqlite3
+/nutrition.sqlite3-*
+/diary.json
