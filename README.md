@@ -45,9 +45,9 @@ The diary now contains one meal with **120 kcal, 15 g protein, 9 g carbs, and 3 
 | Remove a meal from totals | `nutrition remove MEAL_ID` |
 | Restore a removed meal | `nutrition restore MEAL_ID` |
 
-Pass the same `--db "$diary"` to keep using the temporary diary. For your regular diary on macOS, omit `--db` to use `~/Library/Application Support/nutrition/nutrition.sqlite3`. The first successful log creates the database.
+Pass the same `--db "$diary"` to keep using the temporary diary. The first successful log creates the database. The CLI uses the macOS-style path `~/Library/Application Support/nutrition/nutrition.sqlite3` by default. Use `--db PATH` for another diary or set `NUTRITION_DB` to an absolute path for a different default.
 
-Set `NUTRITION_DB` to an absolute path if you want a different default file for scripts or shell sessions. Use `--timezone` or `NUTRITION_TIMEZONE` with an IANA timezone such as `Europe/London` to control how the CLI resolves relative dates and assigns a day to new timed meals. By default it uses the machine's local timezone.
+The CLI reads the machine's default timezone from `/etc/localtime`. Use `--timezone` or `NUTRITION_TIMEZONE` with an IANA timezone such as `Europe/London` to override it for relative dates and new timed meals. The CLI has been tested on macOS.
 
 ## Use scripts or agents
 
